@@ -26,7 +26,7 @@ import java.util.concurrent.CompletionException;
 public class MainController {
     private static final int PAGE_SIZE=50;
     private static final DateTimeFormatter DATE=DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
-    @FXML private Label title,status,productsValue,quantityValue,amountValue,alertsValue,alertSummary;
+    @FXML private Label title,subtitle,status,productsValue,quantityValue,amountValue,alertsValue,alertSummary,notificationCount;
     @FXML private StackPane content;
     @FXML private VBox formView,formFields;
     @FXML private Label formHeading,formMessage;
@@ -34,11 +34,12 @@ public class MainController {
     @FXML private TableView<Object> table;
     @FXML private TableView<Mouvement> recentTable;
     @FXML private TextField searchField;
-    @FXML private HBox filters, searchBox;
+    @FXML private HBox filters, searchBox, actionBar;
     @FXML private ComboBox<Produit> productFilter;
     @FXML private ChoiceBox<String> typeFilter;
     @FXML private DatePicker fromDate,toDate;
     @FXML private Button addButton,editButton,archiveButton,deleteButton,previousButton,nextButton;
+    @FXML private Button dashboardNav,categoriesNav,productsNav,movementsNav,alertsNav,historyNav;
     private final StockService service=new StockService();
     private String page="dashboard";
     private int pageIndex;
@@ -48,18 +49,43 @@ public class MainController {
 
     @FXML private void initialize(){
         typeFilter.getItems().setAll("Tous les types","ENTREE","SORTIE");typeFilter.getSelectionModel().selectFirst();
-        configureRecentTable(); showDashboard();
+        configureNavigationStyles();configureRecentTable();showDashboard();
         refreshTimer=new Timeline(new KeyFrame(Duration.seconds(60),e->loadDashboard()));refreshTimer.setCycleCount(Timeline.INDEFINITE);refreshTimer.play();
     }
-    @FXML private void showDashboard(){page="dashboard";pageIndex=0;title.setText("Vue d’ensemble");cancelInlineFormView();setTools(false,false,false,false,false,false);content.getChildren().get(0).setVisible(true);content.getChildren().get(1).setVisible(false);content.getChildren().get(1).setManaged(false);loadDashboard();}
-    @FXML private void showCategories(){page="categories";pageIndex=0;title.setText("Catégories");cancelInlineFormView();setTools(false,false,true,true,false,true);showTable();loadCategories();}
-    @FXML private void showProducts(){page="products";pageIndex=0;title.setText("Produits");cancelInlineFormView();setTools(true,false,true,true,true,false);searchField.setPromptText("Rechercher un produit…");showTable();loadProducts();}
-    @FXML private void showMovements(){page="movement";pageIndex=0;title.setText("Mouvements de stock");cancelInlineFormView();setTools(false,false,true,false,false,false);showTable();loadMovementProducts();}
-    @FXML private void showAlerts(){page="alerts";pageIndex=0;title.setText("Alertes de stock");cancelInlineFormView();setTools(false,false,false,false,false,false);showTable();service.alertes().whenComplete((rows,e)->Platform.runLater(()->{if(e!=null)showError(e);else renderProducts(rows);}));}
-    @FXML private void showHistory(){page="history";pageIndex=0;title.setText("Historique des mouvements");cancelInlineFormView();setTools(false,true,false,false,false,false);showTable();loadHistoryFilters();loadHistory();}
+    @FXML private void showDashboard(){page="dashboard";setActiveNavigation(dashboardNav);pageIndex=0;setPageHeading("Vue d’ensemble","Vue d’ensemble de votre stock et de l’activité");cancelInlineFormView();setTools(false,false,false,false,false,false);content.getChildren().get(0).setVisible(true);content.getChildren().get(1).setVisible(false);content.getChildren().get(1).setManaged(false);loadDashboard();}
+    @FXML private void showCategories(){page="categories";setActiveNavigation(categoriesNav);pageIndex=0;setPageHeading("Catégories","Organisez vos produits par famille");cancelInlineFormView();setTools(false,false,true,true,false,true);showTable();loadCategories();}
+    @FXML private void showProducts(){page="products";setActiveNavigation(productsNav);pageIndex=0;setPageHeading("Produits","Gérez votre catalogue et vos niveaux de stock");cancelInlineFormView();setTools(true,false,true,true,true,false);searchField.setPromptText("Rechercher un produit…");showTable();loadProducts();}
+    @FXML private void showMovements(){page="movement";setActiveNavigation(movementsNav);pageIndex=0;setPageHeading("Mouvements de stock","Enregistrez les entrées et sorties en toute traçabilité");cancelInlineFormView();setTools(false,false,true,false,false,false);showTable();loadMovementProducts();}
+    @FXML private void showAlerts(){page="alerts";setActiveNavigation(alertsNav);pageIndex=0;setPageHeading("Alertes de stock","Produits sous leur seuil de réapprovisionnement");cancelInlineFormView();setTools(false,false,false,false,false,false);showTable();service.alertes().whenComplete((rows,e)->Platform.runLater(()->{if(e!=null)showError(e);else renderProducts(rows);}));}
+    @FXML private void showHistory(){page="history";setActiveNavigation(historyNav);pageIndex=0;setPageHeading("Historique des mouvements","Retrouvez les opérations par produit, type et période");cancelInlineFormView();setTools(false,true,false,false,false,false);showTable();loadHistoryFilters();loadHistory();}
+    private void setPageHeading(String heading,String description){title.setText(heading);subtitle.setText(description);}
+    private void setActiveNavigation(Button selected){
+        for(Button button:List.of(dashboardNav,categoriesNav,productsNav,movementsNav,alertsNav,historyNav)){
+            button.getStyleClass().remove("active");
+            styleNavigationButton(button,button.isHover()||button.isFocused()?"hover":"idle");
+        }
+        if(selected!=null){
+            if(!selected.getStyleClass().contains("active"))selected.getStyleClass().add("active");
+            styleNavigationButton(selected,"active");
+        }
+    }
+    private void configureNavigationStyles(){for(Button button:List.of(dashboardNav,categoriesNav,productsNav,movementsNav,alertsNav,historyNav)){
+        button.setOnMouseEntered(e->{if(!button.getStyleClass().contains("active"))styleNavigationButton(button,"hover");});
+        button.setOnMouseExited(e->{if(!button.getStyleClass().contains("active"))styleNavigationButton(button,button.isFocused()?"hover":"idle");});
+        button.focusedProperty().addListener((obs,wasFocused,isFocused)->{if(!button.getStyleClass().contains("active"))styleNavigationButton(button,isFocused?"hover":"idle");});
+    }}
+    private void styleNavigationButton(Button button,String state){
+        String common="-fx-alignment: CENTER_LEFT; -fx-content-display: LEFT; -fx-graphic-text-gap: 13; -fx-pref-width: 195; -fx-min-width: 195; -fx-max-width: 2000; -fx-min-height: 46; -fx-text-fill: #d4ddeb; -fx-background-radius: 9; -fx-border-color: transparent; -fx-border-width: 0; -fx-padding: 12 13; -fx-font-weight: normal;";
+        switch(state){
+            case "active"->button.setStyle("-fx-background-color: #315fc5; -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 9; -fx-border-color: transparent transparent transparent #a8c3ff; -fx-border-width: 0 0 0 3; -fx-padding: 12 13 12 10; -fx-alignment: CENTER_LEFT; -fx-content-display: LEFT; -fx-graphic-text-gap: 13; -fx-pref-width: 195; -fx-min-width: 195; -fx-max-width: 2000; -fx-min-height: 46;");
+            case "hover"->button.setStyle("-fx-background-color: #2a3a55; "+common);
+            default->button.setStyle("-fx-background-color: transparent; "+common);
+        }
+    }
     private void setTools(boolean search,boolean historyFilters,boolean add,boolean edit,boolean archive,boolean delete){
         searchBox.setVisible(search);searchBox.setManaged(search);filters.setVisible(historyFilters);filters.setManaged(historyFilters);
         addButton.setVisible(add);addButton.setManaged(add);editButton.setVisible(edit);editButton.setManaged(edit);archiveButton.setVisible(archive);archiveButton.setManaged(archive);deleteButton.setVisible(delete);deleteButton.setManaged(delete);
+        boolean hasActions=add||edit||archive||delete;actionBar.setVisible(hasActions);actionBar.setManaged(hasActions);
         previousButton.setVisible(page.equals("products")||page.equals("history"));previousButton.setManaged(previousButton.isVisible());nextButton.setVisible(previousButton.isVisible());nextButton.setManaged(nextButton.isVisible());
     }
     private void showTable(){content.getChildren().get(0).setVisible(false);content.getChildren().get(1).setManaged(true);content.getChildren().get(1).setVisible(true);formView.setVisible(false);formView.setManaged(false);}
@@ -79,7 +105,8 @@ public class MainController {
         service.mouvements(null,null,null,null,0,6).whenComplete((rows,e)->Platform.runLater(()->{if(e==null)recentTable.getItems().setAll(rows);else showError(e);}));
         service.alertes().whenComplete((rows,e)->Platform.runLater(()->{if(e==null){String summary=rows.stream().limit(5).map(p->p.nom()+" ("+p.stock()+" restant(s), seuil "+p.seuil()+")").reduce((a,b)->a+"  •  "+b).orElse("Aucun produit sous le seuil.");alertSummary.setText(summary);}else showError(e);}));
     }
-    private void renderStats(DashboardStats s){productsValue.setText(String.valueOf(s.produits()));quantityValue.setText(String.valueOf(s.quantite()));amountValue.setText(s.valeur().toPlainString()+" Ar");alertsValue.setText(String.valueOf(s.alertes()));status.setText("Données actualisées");}
+    private void renderStats(DashboardStats s){productsValue.setText(String.valueOf(s.produits()));quantityValue.setText(String.valueOf(s.quantite()));amountValue.setText(s.valeur().toPlainString()+" Ar");alertsValue.setText(String.valueOf(s.alertes()));setNotificationCount(s.alertes());status.setText("Données actualisées");}
+    private void setNotificationCount(long count){String badge=count>9?"9+":String.valueOf(count);notificationCount.setText(badge);notificationCount.setVisible(count>0);notificationCount.setManaged(count>0);}
     private void loadCategories(){service.categories().whenComplete((rows,e)->Platform.runLater(()->{if(e!=null)showError(e);else{clearColumns();column("Catégorie",o->((Categorie)o).nom());column("Description",o->safe(((Categorie)o).description()));column("Produits associés",o->String.valueOf(((Categorie)o).nombreProduits()));table.getItems().setAll(rows);}}));}
     private void loadProducts(){service.produits(searchField.getText(),pageIndex,PAGE_SIZE).whenComplete((rows,e)->Platform.runLater(()->{if(e!=null)showError(e);else renderProducts(rows);}));}
     private void renderProducts(List<Produit> rows){clearColumns();column("Produit",o->((Produit)o).nom());column("Catégorie",o->((Produit)o).categorie());column("Prix unitaire",o->((Produit)o).prix()+" Ar");column("Stock",o->String.valueOf(((Produit)o).stock()));column("Seuil",o->String.valueOf(((Produit)o).seuil()));column("État",o->((Produit)o).stock()<((Produit)o).seuil()?"À réapprovisionner":"Normal");table.getItems().setAll(rows);}
