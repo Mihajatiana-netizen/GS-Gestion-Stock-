@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<BorderPane xmlns:fx="http://javafx.com/fxml" fx:controller="com.gestionstock.controller.MainController" styleClass="root">
+  <left>
+    <VBox prefWidth="225" spacing="10" styleClass="sidebar">
+      <Label text="GESTION STOCK" styleClass="brand"/><Label text="ESPACE DE GESTION" styleClass="nav-caption"/><Separator/>
+      <Button text="⌂   Tableau de bord" onAction="#showDashboard" styleClass="nav-button"/>
+      <Button text="▦   Catégories" onAction="#showCategories" styleClass="nav-button"/>
+      <Button text="□   Produits" onAction="#showProducts" styleClass="nav-button"/>
+      <Button text="⇄   Mouvements" onAction="#showMovements" styleClass="nav-button"/>
+      <Button text="⚑   Alertes de stock" onAction="#showAlerts" styleClass="nav-button"/>
+      <Button text="◷   Historique" onAction="#showHistory" styleClass="nav-button"/>
+      <Region VBox.vgrow="ALWAYS"/><Label text="Stock · Gestion locale" styleClass="sidebar-foot"/>
+    </VBox>
+  </left>
+  <center>
+    <VBox spacing="18" styleClass="main">
+      <HBox alignment="CENTER_LEFT" spacing="12" styleClass="topbar">
+        <VBox spacing="3"><Label fx:id="title" text="Vue d’ensemble" styleClass="title"/><Label text="Suivi des opérations et des niveaux de stock" styleClass="subtitle"/></VBox>
+        <Region HBox.hgrow="ALWAYS"/>
+        <HBox fx:id="searchBox" spacing="8" alignment="CENTER" visible="false" managed="false"><TextField fx:id="searchField" promptText="Rechercher…" onAction="#applySearch"/><Button text="Chercher" onAction="#applySearch"/></HBox>
+        <Button fx:id="editButton" text="Modifier" onAction="#editItem" visible="false" managed="false"/>
+        <Button fx:id="deleteButton" text="Supprimer" onAction="#deleteItem" styleClass="danger" visible="false" managed="false"/>
+        <Button fx:id="archiveButton" text="Archiver" onAction="#archiveItem" styleClass="danger" visible="false" managed="false"/>
+        <Button fx:id="addButton" text="＋ Ajouter" onAction="#addItem" styleClass="primary" visible="false" managed="false"/>
+        <Button text="Actualiser" onAction="#refresh" styleClass="refresh"/>
+      </HBox>
+      <HBox fx:id="filters" spacing="10" alignment="CENTER_LEFT" styleClass="filterbar" visible="false" managed="false">
+        <ComboBox fx:id="productFilter" promptText="Tous les produits" prefWidth="220"/>
+        <ChoiceBox fx:id="typeFilter" prefWidth="145"/>
+        <DatePicker fx:id="fromDate" promptText="Depuis le"/>
+        <DatePicker fx:id="toDate" promptText="Jusqu’au"/>
+        <Button text="Appliquer les filtres" onAction="#applyFilters" styleClass="primary"/>
+        <Button text="Réinitialiser" onAction="#clearFilters"/>
+      </HBox>
+      <StackPane fx:id="content" VBox.vgrow="ALWAYS">
+        <VBox fx:id="dashboardView" spacing="18">
+          <HBox spacing="14">
+            <VBox styleClass="stat-card"><Label text="Produits actifs" styleClass="stat-label"/><Label fx:id="productsValue" text="—" styleClass="metric"/><Label text="Références en catalogue" styleClass="stat-hint"/></VBox>
+            <VBox styleClass="stat-card"><Label text="Quantité en stock" styleClass="stat-label"/><Label fx:id="quantityValue" text="—" styleClass="metric"/><Label text="Unités disponibles" styleClass="stat-hint"/></VBox>
+            <VBox styleClass="stat-card"><Label text="Valeur du stock" styleClass="stat-label"/><Label fx:id="amountValue" text="—" styleClass="metric"/><Label text="Valorisation au prix unitaire" styleClass="stat-hint"/></VBox>
+            <VBox styleClass="stat-card alert-card"><Label text="À réapprovisionner" styleClass="stat-label"/><Label fx:id="alertsValue" text="—" styleClass="metric"/><Label text="Sous le seuil minimum" styleClass="stat-hint"/></VBox>
+          </HBox>
+          <VBox spacing="10" styleClass="panel"><HBox alignment="CENTER_LEFT"><Label text="Mouvements récents" styleClass="section-title"/><Region HBox.hgrow="ALWAYS"/><Button text="Voir l’historique" onAction="#showHistory"/></HBox><TableView fx:id="recentTable" prefHeight="250" VBox.vgrow="ALWAYS"/></VBox>
+          <VBox spacing="7" styleClass="panel"><Label text="Réapprovisionnement conseillé" styleClass="section-title"/><Label fx:id="alertSummary" text="Chargement des alertes…" wrapText="true" styleClass="alert-summary"/></VBox>
+        </VBox>
+        <TableView fx:id="table" visible="false" managed="false" styleClass="data-table"/>
+        <VBox fx:id="formView" spacing="14" visible="false" managed="false" styleClass="form-panel">
+          <VBox spacing="4"><Label fx:id="formHeading" text="Formulaire" styleClass="form-title"/><Label text="Renseigne les champs ci-dessous, puis enregistre." styleClass="subtitle"/></VBox>
+          <ScrollPane fitToWidth="true" hbarPolicy="NEVER" styleClass="form-scroll" VBox.vgrow="ALWAYS"><content><VBox fx:id="formFields" spacing="12" styleClass="form-fields"/></content></ScrollPane>
+          <HBox alignment="CENTER_LEFT" spacing="10"><Label fx:id="formMessage" text="" styleClass="form-message"/><Region HBox.hgrow="ALWAYS"/><Button text="Annuler" onAction="#cancelInlineForm"/><Button fx:id="saveFormButton" text="Enregistrer" onAction="#saveInlineForm" styleClass="primary"/></HBox>
+        </VBox>
+      </StackPane>
+      <HBox alignment="CENTER_LEFT" spacing="10"><Label fx:id="status" text="Prêt" styleClass="status"/><Region HBox.hgrow="ALWAYS"/><Button fx:id="previousButton" text="← Précédent" onAction="#previousPage" visible="false" managed="false"/><Button fx:id="nextButton" text="Suivant →" onAction="#nextPage" visible="false" managed="false"/></HBox>
+    </VBox>
+  </center>
+</BorderPane>
